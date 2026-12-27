@@ -1,5 +1,6 @@
 """Polycentric ingress + policy + clock gate + shared spatial snapshot reference."""
 import time
+from shdccp_core.tile import SPEC_ID
 from shdccp_core.envelope import verify_dev_hmac, validate_tile_hex, digest_hex
 from .governance import ScenePolicy
 from .memory import CentralManifoldMemory
@@ -27,7 +28,7 @@ class PolycentricOrchestrator:
     def handshake(self,agent_id):
         if agent_id not in self.agent_keys: raise AdmissionError('unregistered_agent')
         now=time.time_ns() if self.clock_ns is None else self.clock_ns
-        return {'protocol':'SHDCCP-EINSTEIN-1','schema_version':'1.0.0',
+        return {'protocol':SPEC_ID,'schema_version':'1.0.0',
                 'accepted':True,'registry_epoch':1,'orchestrator_time_ns':now,
                 'spatial_frames':list(self.frames.names),
                 'purpose_scopes':list(self.policy.permitted_purposes),
@@ -44,7 +45,7 @@ class PolycentricOrchestrator:
         if event['event_id'] in self.seen_events: reject('duplicate_event')
         seq=event.get('seq')
         if not isinstance(seq,int) or seq<=self.last_sequence.get(agent,0): reject('sequence_replay')
-        if event.get('protocol_id')!='SHDCCP-EINSTEIN-1': reject('protocol_incompatible')
+        if event.get('protocol_id')!=SPEC_ID: reject('protocol_incompatible')
         try: fields=validate_tile_hex(event.get('tile_hex'))
         except (ValueError,TypeError): reject('invalid_tile')
         if fields['form_id']!=3: reject('reference_only_accepts_form3')
